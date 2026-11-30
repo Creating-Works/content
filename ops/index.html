@@ -684,7 +684,7 @@
     catch(e){ return String(v||''); }
   }
   function paintDash(a, p){
-    var rows=a.recent||[], people=p.people||[];
+    var rows=(a.recent||[]).filter(function(r){ return !r.test; }), people=(p.people||[]).filter(function(x){ return !x.test; });
     var day=new Date(); day.setHours(0,0,0,0); day=day.getTime();
     var mon=new Date(); mon.setDate(1); mon.setHours(0,0,0,0); mon=mon.getTime();
 
