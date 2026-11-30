@@ -596,13 +596,13 @@
         }
         var counts=d.counts||{}, keys=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];});
         $('atot').innerHTML = keys.length
-          ? keys.map(function(k){ return '<div><b>'+counts[k]+'</b>'+esc(k)+', past 7 days</div>'; }).join('')
-            + '<div><b>'+(d.total||0)+'</b>recorded in all</div>'
+          ? keys.map(function(k){ return '<div class="tile" role="button" tabindex="0" data-kind="'+esc(k)+'"><b>'+counts[k]+'</b>'+esc(k)+', past 7 days</div>'; }).join('')
+            + '<div class="tile" role="button" tabindex="0" data-kind=""><b>'+(d.total||0)+'</b>recorded in all</div>'
           : '<div class="tot-note">Nothing recorded in the past seven days.</div>';
 
         aRecent=d.recent||[];
         aTotal=(typeof d.recentTotal==='number') ? d.recentTotal : aRecent.length;
-        aShown=10;
+        aShown=10; aKind='';
         paintRecent();
         topUp();
 
@@ -779,15 +779,21 @@
   var LOADERS={groups:loadGroups, activity:loadActivity, people:loadPeople, dash:loadDash, flow:loadFlow};
 
   var aRecent=[], aTotal=0, aShown=10, aFetching=false;
+  var aKind='';
+  function aPass(r){
+    if(!$('aSuper').checked && r.superAdmin) return false;
+    if(!$('aTest').checked && r.test) return false;
+    if(aKind){
+      if(String(r.kind||'').trim()!==aKind) return false;
+      var t=new Date(r.at).getTime(); if(isNaN(t) || t < Date.now()-7*86400000) return false;
+    }
+    return true;
+  }
   function paintRecent(){
     var knowsTest=aRecent.some(function(r){ return 'test' in r; });
     var tbox=$('aTest').parentNode; if(tbox) tbox.style.display = knowsTest ? '' : 'none';
     var withSuper=$('aSuper').checked, withTest=$('aTest').checked;
-    var all=aRecent.filter(function(r){
-      if(!withSuper && r.superAdmin) return false;
-      if(!withTest && r.test) return false;
-      return true;
-    });
+    var all=aRecent.filter(aPass);
     if(!all.length){ $('arecent').innerHTML='<div class="tot-note">Nothing yet.</div>'; return; }
     var rows=all.slice(0, aShown);
     var hasRef=aRecent.some(function(r){ return r.from || r.target; });
@@ -798,7 +804,7 @@
       try { when=new Date(r.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); } catch(e){}
       html+='<tr><td style="white-space:nowrap;">'+esc(when)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.kind)+'</td>'
           +'<td>'+esc(r.detail||'')+'</td>'
-          +(hasRef?'<td>'+esc([r.from, r.target].filter(Boolean).join(' \u00b7 '))+'</td>':'')
+          +(hasRef?'<td>'+esc([r.from, r.targetName||r.target].filter(Boolean).join(' \u00b7 '))+'</td>':'')
           +'<td style="text-align:right;"><button type="button" class="dots" data-i="'+i+'" aria-label="More">&middot;&middot;&middot;</button></td></tr>'
           +'<tr class="more hide" id="amore'+i+'"><td colspan="'+(hasRef?6:5)+'">'
           +'ID '+esc(r.id||'not sent yet')+' &nbsp;&middot;&nbsp; '+esc(r.emailFull||r.email||'')+'</td></tr>';
@@ -813,7 +819,7 @@
     });
   }
   function topUp(){
-    var have=aRecent.filter(function(r){ return ($('aSuper').checked||!r.superAdmin) && ($('aTest').checked||!r.test); }).length;
+    var have=aRecent.filter(aPass).length;
     if(have >= aShown || aRecent.length >= aTotal || aFetching){ aFetching=false; paintRecent(); return; }
     aFetching=true; var ml=document.getElementById('amoreLink'); if(ml) ml.textContent='Loading more';
     ask('getOpsActivity', GS+'?action=getOpsActivity&appearId='+encodeURIComponent(me)
@@ -822,6 +828,13 @@
       .catch(function(){ aFetching=false; paintRecent(); });
   }
   function arefresh(){ aShown=10; topUp(); }
+  $('atot').addEventListener('click', function(ev){
+    var t=ev.target.closest ? ev.target.closest('.tile') : null; if(!t) return;
+    var k=t.getAttribute('data-kind')||''; aKind=(k===aKind)?'':k;
+    Array.prototype.forEach.call($('atot').querySelectorAll('.tile'), function(x){ x.classList.toggle('on', !!aKind && x.getAttribute('data-kind')===aKind); });
+    aShown=10; topUp();
+  });
+  $('atot').addEventListener('keydown', function(ev){ if(ev.key==='Enter'||ev.key===' '){ var t=ev.target.closest ? ev.target.closest('.tile') : null; if(t){ ev.preventDefault(); t.click(); } } });
   $('aSuper').addEventListener('change', arefresh);
   $('aTest').addEventListener('change', arefresh);
   $('dinfo').addEventListener('click', function(){
