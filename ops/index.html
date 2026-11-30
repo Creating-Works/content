@@ -264,18 +264,19 @@
         <tr>
           <th data-k="name">Name</th>
           <th data-k="email">Address</th>
+          <th data-k="lastSeen">Last seen</th>
           <th data-k="roles">Roles</th>
           <th data-k="stage">Stage</th>
           <th data-k="origin">Origin</th>
           <th data-k="groups" class="num">Groups</th>
           <th data-k="made">Signed up</th>
           <th data-k="firstSignin">First sign-in</th>
-          <th data-k="lastSeen">Last seen</th>
           <th data-k="cwid">ID</th>
         </tr>
         <tr class="filters">
           <td><input data-f="name" placeholder="filter"></td>
           <td><input data-f="email" placeholder="filter"></td>
+          <td><button type="button" class="sortbtn" data-sort="lastSeen">Sort</button></td>
           <td><div class="chips" data-f="roles">
                 <button type="button" data-v="superAdmin">superAdmin</button>
                 <button type="button" data-v="admin">admin</button>
@@ -300,7 +301,6 @@
           <td><input data-f="groups" placeholder="filter"></td>
           <td><button type="button" class="sortbtn" data-sort="made">Newest first</button></td>
           <td><button type="button" class="sortbtn" data-sort="firstSignin">Sort</button></td>
-          <td><button type="button" class="sortbtn" data-sort="lastSeen">Sort</button></td>
           <td><input data-f="cwid" placeholder="filter"></td>
         </tr>
       </thead>
@@ -934,13 +934,13 @@
       for(var i=0;i<10;i++){ tr.appendChild(document.createElement('td')); }
       tr.children[0].textContent=p.name||'(no name)';
       tr.children[1].textContent=p.email||'';
-      tr.children[2].textContent=String(p.roles||'').split('|').map(function(x){ return x.trim(); }).filter(Boolean).join(', ');
-      tr.children[3].textContent=(p.stages||[p.stage]).join(', ');
-      tr.children[4].textContent=p.origin||'';
-      tr.children[5].textContent=p.groups; tr.children[5].className='num';
-      tr.children[6].textContent=p.made? String(p.made).slice(0,10) : '';
-      tr.children[7].textContent=('firstSignin' in p) ? (p.firstSignin ? String(p.firstSignin).slice(0,10) : 'not yet') : '';
-      tr.children[8].textContent=p.lastSeen? String(p.lastSeen).slice(0,10) : '';
+      tr.children[2].textContent=p.lastSeen? String(p.lastSeen).slice(0,10) : '';
+      tr.children[3].textContent=String(p.roles||'').split('|').map(function(x){ return x.trim(); }).filter(Boolean).join(', ');
+      tr.children[4].textContent=(p.stages||[p.stage]).join(', ');
+      tr.children[5].textContent=p.origin||'';
+      tr.children[6].textContent=p.groups; tr.children[6].className='num';
+      tr.children[7].textContent=p.made? String(p.made).slice(0,10) : '';
+      tr.children[8].textContent=('firstSignin' in p) ? (p.firstSignin ? String(p.firstSignin).slice(0,10) : 'not yet') : '';
       tr.children[9].textContent=p.ids||p.cwid||'';
       tr.children[9].style.cssText='font-size:12px;color:var(--muted);';
       if(!p.name){ var s2=document.createElement('span'); s2.className='flag'; s2.textContent='no name';
