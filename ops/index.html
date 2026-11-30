@@ -851,7 +851,7 @@
     showTicketPic();
     $('docs').classList.remove('hide');
     ['dboard','aboard','fboard','pboard','board'].forEach(function(id){ $(id).classList.remove('hide'); });
-    var ab=document.querySelector('#aboard .loadbtn'); if(ab) ab.click();
+    setTimeout(function(){ var ab=document.querySelector('#aboard .loadbtn'); if(ab && !ab.disabled) ab.click(); }, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('.loadbtn'), function(b){
     b.addEventListener('click', function(){
