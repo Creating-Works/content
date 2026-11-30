@@ -807,16 +807,17 @@
       +(moreLeft ? '<a class="amore" role="button" tabindex="0" id="amoreLink">More</a>' : '');
     var ml=document.getElementById('amoreLink');
     if(ml) ml.addEventListener('click', function(){
-      aShown += 25;
-      if(aShown > aRecent.length && aRecent.length < aTotal && !aFetching){
+      aShown += 10;
+      var shownNow=function(){ return aRecent.filter(function(r){ return (withSuper||!r.superAdmin) && (withTest||!r.test); }).length; };
+      var more=function(){
+        if(shownNow() >= aShown || aRecent.length >= aTotal || aFetching){ aFetching=false; paintRecent(); return; }
         aFetching=true; ml.textContent='Loading more';
         ask('getOpsActivity', GS+'?action=getOpsActivity&appearId='+encodeURIComponent(me)
               +'&sessionToken='+encodeURIComponent(token)+'&offset='+aRecent.length+'&limit=100&t='+Date.now())
-          .then(function(d){ aFetching=false; if(d && d.status==='ok'){ aRecent=aRecent.concat(d.recent||[]); } paintRecent(); })
+          .then(function(d){ if(d && d.status==='ok' && (d.recent||[]).length){ aRecent=aRecent.concat(d.recent); aFetching=false; more(); } else { aTotal=aRecent.length; aFetching=false; paintRecent(); } })
           .catch(function(){ aFetching=false; paintRecent(); });
-        return;
-      }
-      paintRecent();
+      };
+      more();
     });
     Array.prototype.forEach.call($('arecent').querySelectorAll('.dots'), function(b){
       b.addEventListener('click', function(){ $('amore'+b.getAttribute('data-i')).classList.toggle('hide'); });
