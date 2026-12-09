@@ -128,6 +128,7 @@
   #perm-go-group,.locrow select{appearance:none;-webkit-appearance:none;padding-right:40px !important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231A2E42' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 17px center !important;background-size:12px 8px !important;}
 </style>
 <script src="https://2gather.network/nav/waiting-words.js?v=15"></script>
+<script src="https://2gather.network/nav/bioregion.js?v=1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -588,6 +589,7 @@
     if(P.work) row('Work values',permList(d.workValues));
     if(P.purpose && String(d.purpose||'').trim()) row('My purpose',[String(d.purpose).trim()]);
     var where=permPlace(P.where);
+    if(where&&['city','county','state'].indexOf(P.where)>-1&&D.bioregion&&window.cwBioListed&&window.cwBioListed(D.bioregion)) where+=' \u00b7 '+D.bioregion;
     return '<div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;">'
       +(D.photo?'<img src="'+esc(D.photo)+'" alt="" style="width:60px;height:60px;border-radius:50%;object-fit:cover;">'
         :'<div style="width:60px;height:60px;border-radius:50%;background:#EDF3F9;display:flex;align-items:center;justify-content:center;font-weight:800;color:#1F699E;">'+esc(n.initials)+'</div>')
@@ -801,6 +803,7 @@
       +'&location='+encodeURIComponent(D.location||'')
       +'&county='+encodeURIComponent(D.county||'')
       +'&city='+encodeURIComponent(D.city||'')
+      +(D.bioTouched?'&bioregion='+encodeURIComponent(D.bioregion||''):'')
       +'&languages='+encodeURIComponent(D.languages||'')
       +'&firstName='+encodeURIComponent(D.firstName||'')
       +'&lastName='+encodeURIComponent(D.lastName||'')
@@ -810,7 +813,9 @@
       +'&findable='+(permOn('findable')?'true':'false');
     fetch(u).then(function(r){ return r.json(); }).then(function(resp){
       _done();
-      if(resp&&resp.status==='ok'){ _dirty=false; setStat('Saved at '+_clock()+'.','ok'); return; }
+      if(resp&&resp.status==='ok'){ _dirty=false; setStat('Saved at '+_clock()+'.','ok');
+        if(resp.bioregion!==undefined||resp.bioregionNote){ D.bioTouched=false; window._bioNote=resp.bioregionNote||''; if(resp.bioregion!==undefined) D.bioregion=resp.bioregion; if(window._bio) window._bio.saved(resp.bioregion,resp.bioregionNote); }
+        return; }
       _editToken=''; _tokenClear(); setStat('');
       showPinBar(function(){ saveAccount(); },(resp&&resp.message)||'Your hour ran out. Verify again to save.');
     }).catch(function(){ _done(); setStat('That did not save. Your changes are still here, so press Save changes to try again.','bad'); });
@@ -1179,7 +1184,10 @@
       +'<datalist id="loc-cities">'+ci.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>';
     h+='<input data-acct="postal" id="loc-postal" type="text" placeholder="Postal code"'
       +' value="'+esc(D.postal||'')+'" style="flex:0 1 150px;">';
-    box.innerHTML=h+'</div>';
+    box.innerHTML=h+'<span id="loc-bio"></span></div>';
+    if(window.cwBioregion) window._bio=window.cwBioregion(box.querySelector('#loc-bio'),{ value:D.bioregion, note:window._bioNote,
+      style:'width:215px;height:38px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px;color:var(--ink);background:#fff;',
+      onChange:function(v){ D.bioregion=v; D.bioTouched=true; window._bioNote=''; markDirty(); } });
     var pc=box.querySelector('#loc-postal');
     if(pc) pc.addEventListener('input',function(){ D.postal=String(pc.value||'').trim(); D.postalTyped=true; markDirty(); });
     var cy=box.querySelector('#loc-county');
@@ -1322,6 +1330,7 @@
       D.postal=d.postal||''; D.languages=d.languages||''; D.phone=d.phone||'';
       D.location=d.location||''; _loc=parseLoc(D.location);
       D.county=d.county||''; D.city=d.city||'';
+      D.bioregion=d.bioregion||''; D.bioTouched=false;
       if(!_loc.region) _loc={region:'North America',country:'United States',state:''};
       D.enabledSolution=String(d.enabledSolution||''); try{ localStorage.setItem('cw-enabled',D.enabledSolution); }catch(e){}
       ['visPublic','showPhoto','onMap','findable','ackTerms','dateAckTerms','lastInitialOnly','appearListed'].forEach(function(k){
