@@ -279,7 +279,7 @@
       var n=document.getElementById('em-new'); var v=n?String(n.value||'').trim():'';
       if(!v){ say('Type the address first.',true); return; }
       send.disabled=true; say('Sending a code to '+v+'…');
-      call('addEmailStart',{email:v},function(r){
+      call('addEmailStart',{email:v,from:(/(^|\.)2appear\.network$/.test(String(location.hostname||''))?'2appear':'')},function(r){
         send.disabled=false;
         if(!r||r.status!=='ok'){ say((r&&r.message)||'That did not work.',true); return; }
         document.getElementById('em-step1').style.display='none';
