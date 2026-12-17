@@ -493,11 +493,12 @@
     if(_mailSess) return Promise.resolve(true);
     return mailApi('/session',{id:meId,token:mailToken()}).then(function(d){ if(d&&d.status==='ok'&&d.session){ _mailSess=d.session; return true; } return false; });
   }
+  function msgKey0(k){ var id=''; try{ id=String((window.CW&&CW.realMe&&CW.realMe().id)||meId||''); }catch(e){} return 'cw-msg'+k+'-'+id.split('.').join('').toLowerCase(); }
   function loadMailPref(){
     if(_mailOn!==null||_mailBusy||!meId) return;
     _mailBusy=true;
     mailSession().then(function(ok){ return ok?mailApi('/prefs'):null; })
-      .then(function(d){ _mailBusy=false; _mailOn=(d&&d.status==='ok')?!!d.emailOn:'x'; if(d&&d.status==='ok') _mailChatOn=d.chatEmailOn!==false; renderPanel('permissions'); })
+      .then(function(d){ _mailBusy=false; _mailOn=(d&&d.status==='ok')?!!d.emailOn:'x'; if(d&&d.status==='ok'){ _mailChatOn=d.chatEmailOn!==false; try{ localStorage.setItem(msgKey0('notice'),d.noticeOn===false?'0':'1'); localStorage.setItem(msgKey0('sound'),d.soundOn===false?'0':'1'); }catch(e){} } renderPanel('permissions'); })
       .catch(function(){ _mailBusy=false; _mailOn='x'; renderPanel('permissions'); });
   }
   var PERM_ITEMS=[['photo','Your photo'],['needs','Needs'],['enjoy','Enjoys'],['skills','Skills and languages'],
@@ -1061,7 +1062,7 @@
             else { undo((d&&d.message)||'Please press the switch again, because it did not save.'); }
           }).catch(function(){ undo('Please press the switch again, because it did not save.'); });
       };
-      Array.prototype.forEach.call(document.querySelectorAll('[data-msgsw]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-msgsw'); try{ localStorage.setItem(msgKey(k),msgOn(k)?'0':'1'); }catch(e){} renderPanel('permissions'); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-msgsw]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-msgsw'), want=!msgOn(k), body={}; body[k==='notice'?'noticeOn':'soundOn']=want; b.disabled=true; mailSession().then(function(ok){ return ok?mailApi('/prefs',body):null; }).then(function(d){ if(d&&d.status==='ok'){ try{ localStorage.setItem(msgKey(k),want?'1':'0'); }catch(e){} renderPanel('permissions'); } else { b.disabled=false; var s8=document.getElementById('perm-status'); if(s8){ s8.style.color='#7A2410'; s8.textContent='Please press the switch again, because it did not save.'; } } }).catch(function(){ b.disabled=false; }); }; });
       var mb=document.getElementById('perm-mailon'), mc=document.getElementById('perm-mailchat');
       if(mc) mc.onclick=function(){
         var wantC=!_mailChatOn; mc.disabled=true;
