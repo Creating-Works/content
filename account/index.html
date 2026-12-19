@@ -501,6 +501,18 @@
       .then(function(d){ _mailBusy=false; _mailOn=(d&&d.status==='ok')?!!d.emailOn:'x'; if(d&&d.status==='ok'){ _mailChatOn=d.chatEmailOn!==false; try{ localStorage.setItem(msgKey0('notice'),d.noticeOn===false?'0':'1'); localStorage.setItem(msgKey0('sound'),d.soundOn===false?'0':'1'); }catch(e){} } renderPanel('permissions'); })
       .catch(function(){ _mailBusy=false; _mailOn='x'; renderPanel('permissions'); });
   }
+  var _connOn=null, _connBusy=false;
+  function connPost(action,params){
+    var tk=''; try{ tk=localStorage.getItem('cw-token')||''; }catch(e){}
+    var body={action:action,appearId:meId,meToken:tk}; Object.keys(params||{}).forEach(function(k){ body[k]=String(params[k]); });
+    return fetch(GS_URL+'?action='+action+'&t='+Date.now(),{method:'POST',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){ return r.json(); });
+  }
+  function loadConnMail(){
+    if(_connOn!==null||_connBusy||!meId) return;
+    _connBusy=true;
+    connPost('getConnectMail57b',{}).then(function(d){ _connBusy=false; _connOn=(d&&d.status==='ok')?!d.mailOff:'x'; renderPanel('permissions'); })
+      .catch(function(){ _connBusy=false; _connOn='x'; renderPanel('permissions'); });
+  }
   var PERM_ITEMS=[['photo','Your photo'],['needs','Needs'],['enjoy','Enjoys'],['skills','Skills and languages'],
     ['offers','Offerings'],['otw','Open to opportunities'],['care','What I care about and sectors'],
     ['work','Work experience I\u2019m creating'],['purpose','My purpose']];
@@ -1025,11 +1037,16 @@
       h+='<div id="perm-public" style="margin:22px 0 6px;"><div style="font-size:15px;font-weight:800;color:#1A2E42;margin-bottom:4px;">Public profile</div>'
         +'<button type="button" id="perm-pubon" role="switch" aria-checked="'+(_permPublicOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Anyone with my profile link can see my public profile</span>'+sw(!!_permPublicOn)+'</button></div>';
       if(_mailOn===null){ loadMailPref(); }
+      if(_connOn===null){ loadConnMail(); }
       h+='<div id="perm-mail" style="margin:22px 0 6px;"><div style="font-size:15px;font-weight:800;color:#1A2E42;margin-bottom:4px;">Notifications</div>'
         +(_mailOn===null?'<span class="cw-loading">Loading your choice</span>'
          :_mailOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read this just now. Reload the page to try again.</div>'
          :'<button type="button" id="perm-mailon" role="switch" aria-checked="'+(_mailOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me when a person sends me a message I have not opened</span>'+sw(_mailOn)+'</button>'
-          +'<button type="button" id="perm-mailchat" role="switch" aria-checked="'+(_mailChatOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me when a group chat has unread messages</span>'+sw(_mailChatOn)+'</button>'+msgSw('notice','Chat notices')+msgSw('sound','Chat sound'))
+          +'<button type="button" id="perm-mailchat" role="switch" aria-checked="'+(_mailChatOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me when a group chat has unread messages</span>'+sw(_mailChatOn)+'</button>'
+          +(_connOn===null?'<span class="cw-loading">Loading your choice</span>'
+           :_connOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read the connect email choice just now. Reload the page to try again.</div>'
+           :'<button type="button" id="perm-mailconn" role="switch" aria-checked="'+(_connOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me when someone asks to connect, and when we connect</span>'+sw(_connOn)+'</button>')
+          +msgSw('notice','Chat notices')+msgSw('sound','Chat sound'))
         +'</div>';
       var _gpGo=_permGroups.filter(function(g){ return g.slug; });
       h+='<div style="margin:26px 0 6px;"><div style="font-size:15px;font-weight:800;color:#1A2E42;margin-bottom:4px;">Group permissions</div>'
@@ -1064,6 +1081,14 @@
       };
       Array.prototype.forEach.call(document.querySelectorAll('[data-msgsw]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-msgsw'), want=!msgOn(k), body={}; body[k==='notice'?'noticeOn':'soundOn']=want; b.disabled=true; mailSession().then(function(ok){ return ok?mailApi('/prefs',body):null; }).then(function(d){ if(d&&d.status==='ok'){ try{ localStorage.setItem(msgKey(k),want?'1':'0'); }catch(e){} renderPanel('permissions'); } else { b.disabled=false; var s8=document.getElementById('perm-status'); if(s8){ s8.style.color='#7A2410'; s8.textContent='Please press the switch again, because it did not save.'; } } }).catch(function(){ b.disabled=false; }); }; });
       var mb=document.getElementById('perm-mailon'), mc=document.getElementById('perm-mailchat');
+      var mn=document.getElementById('perm-mailconn');
+      if(mn) mn.onclick=function(){
+        var wantN=!_connOn; mn.disabled=true;
+        connPost('setConnectMail57b',{off:wantN?'0':'1'}).then(function(d){
+          if(d&&d.status==='ok'){ _connOn=!d.mailOff; renderPanel('permissions'); var s9=document.getElementById('perm-status'); if(s9){ s9.style.color='#1E6B3A'; s9.textContent=''; } }
+          else { mn.disabled=false; var s10=document.getElementById('perm-status'); if(s10){ s10.style.color='#7A2410'; s10.textContent='Please press the switch again, because it did not save.'; } }
+        }).catch(function(){ mn.disabled=false; var s11=document.getElementById('perm-status'); if(s11){ s11.style.color='#7A2410'; s11.textContent='Please press the switch again, because it did not save.'; } });
+      };
       if(mc) mc.onclick=function(){
         var wantC=!_mailChatOn; mc.disabled=true;
         mailApi('/prefs',{chatEmailOn:wantC}).then(function(d){
