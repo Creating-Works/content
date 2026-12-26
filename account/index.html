@@ -908,11 +908,43 @@
       if(d && !/\bon\b/.test(d.className)) d.className+=' on';
     });
   }
+  var ON_BAL=/(^|\.)2balance\.network$/i.test(location.hostname), _delStep='';
+  function balViewing(){ try{ return !!(window.CW&&CW.me&&CW.me().viewing); }catch(e){ return false; } }
+  function balForget(){
+    ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+    try{ sessionStorage.removeItem('bal-consent-no'); }catch(e){}
+  }
+  function balDelete(){
+    _delStep='busy'; renderPanel(_curPane);
+    var done=function(ok){ if(ok) balForget(); _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
+    connPost('saveBalanceAnswers',{deleteAll:'yes'}).then(function(d){ done(!!d&&d.status==='ok'&&d.deleted===true); }).catch(function(){ done(false); });
+  }
+  function balPermissions(p){
+    var h='<h2>Permissions</h2>';
+    var says=function(t){ return '<div style="font-size:14.5px;color:#1A2E42;line-height:1.55;margin:18px 0 0;max-width:52ch;">'+t+'</div>'; };
+    var row=function(t){ return '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">'+t+'</div>'; };
+    var ask='<button type="button" class="btn ghost" id="bal-del" style="font-size:14px;padding:9px 16px;">Delete my answers</button>';
+    if(!balViewing()){
+      if(_delStep==='busy') h+=row('<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>');
+      else if(_delStep==='done') h+='<div role="status">'+says('Your answers are deleted.')+'</div>';
+      else if(_delStep==='ask') h+=says('This deletes your 2Balance answers, including past dates. Backup copies made before today are not changed.')
+        +row('<button type="button" class="btn solid" id="bal-del-yes" style="font-size:14px;padding:9px 16px;">Delete them</button><button type="button" class="btn ghost" id="bal-del-no" style="font-size:14px;padding:9px 16px;">Keep them</button>');
+      else h+=(_delStep==='fail'?'<div role="alert" style="color:#7A2410;">'+says('Your answers were not deleted. Please try again.')+'</div>':'')+row(ask);
+    }
+    p.innerHTML=h;
+    var on=function(id,fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+    on('bal-del',function(){ _delStep='ask'; renderPanel('permissions'); });
+    on('bal-del-no',function(){ _delStep=''; renderPanel('permissions'); });
+    on('bal-del-yes',balDelete);
+  }
+
   var _curPane='';
   function renderPanel(key){
     if(key==='permissions' && /(^|\.)2gather\.network$/i.test(location.hostname)) key='account';
     _curPane=key;
     var p=document.getElementById('panel');
+    if(key!=='permissions' && _delStep!=='busy') _delStep='';
+    if(key==='permissions' && ON_BAL){ balPermissions(p); return; }
     if(key==='me'){
       p.innerHTML=
         '<div class="infobox">'
@@ -1473,6 +1505,7 @@
   cwProfileRail({ active: _railKey, shape: 'account', wrap: document.querySelector('.wrap'),
                   viewingSomeoneElse: viewing,
                   onPick: function (key) { try { window.cwAccountPick(key); } catch (e) {} } });
+  if (/(^|\.)2balance\.network$/i.test(location.hostname)) Array.prototype.forEach.call(document.querySelectorAll('[data-prail="permissions"]'), function (b) { b.firstChild.nodeValue = 'Permissions'; });
 })();
 </script>
 <script>try{localStorage.removeItem('cw-super')}catch(e){}</script>
