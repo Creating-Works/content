@@ -914,14 +914,31 @@
   function balLoadChoice(){
     if(_balCAsked||!meId) return;
     _balCAsked=true;
-    try{ if(localStorage.getItem(BAL_CK)===String(meId)) _balC=true; }catch(e){}
+    try{ var k=localStorage.getItem(BAL_CK); if(k===String(meId)) _balC='yes'; else if(k==='no:'+meId) _balC='no'; }catch(e){}
     fetch(GS_URL+'?action=getBalanceRatings&appearId='+encodeURIComponent(meId),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
       if(!d||d.status!=='ok') throw 0;
       if(_delStep==='done') return;
-      _balC=!!(d.consent&&d.consent.match);
-      try{ if(_balC) localStorage.setItem(BAL_CK,String(meId)); else localStorage.removeItem(BAL_CK); }catch(e){}
+      if(_balBusy) return;
+      balKeep(d.consent?(d.consent.match?'yes':'no'):false);
       if(_curPane==='permissions') renderPanel('permissions');
     }).catch(function(){ if(_balC===null) _balC=false; if(_curPane==='permissions') renderPanel('permissions'); });
+  }
+  var _balBusy=false, _balSaid='';
+  function balKeep(c){
+    _balC=c;
+    try{
+      if(!c){ localStorage.removeItem(BAL_CK); return; }
+      localStorage.setItem(BAL_CK,(c==='no'?'no:':'')+meId);
+      var who=String(meId).split('.').join('').toLowerCase();
+      if(c==='no'){ localStorage.removeItem('bal-consent'); sessionStorage.setItem('bal-consent-no',who); }
+      else sessionStorage.removeItem('bal-consent-no');
+    }catch(e){}
+  }
+  function balPick(pick){
+    if(_balBusy||pick===_balC) return;
+    _balBusy=true; _balSaid=''; renderPanel('permissions');
+    var done=function(ok){ _balBusy=false; if(ok){ balKeep(pick); _balSaid=pick; } else _balSaid='fail'; if(_curPane==='permissions') renderPanel('permissions'); };
+    connPost('saveBalanceAnswers',{consent:'2026-12-26',match:pick}).then(function(d){ done(!!d&&d.status==='ok'); }).catch(function(){ done(false); });
   }
   function balForget(){
     ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry',BAL_CK].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
@@ -929,7 +946,7 @@
   }
   function balDelete(){
     _delStep='busy'; renderPanel(_curPane);
-    var done=function(ok){ if(ok){ balForget(); _balC=false; } _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
+    var done=function(ok){ if(ok){ balForget(); _balC=false; _balSaid=''; } _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
     connPost('saveBalanceAnswers',{deleteAll:'yes'}).then(function(d){ done(!!d&&d.status==='ok'&&d.deleted===true); }).catch(function(){ done(false); });
   }
   function balPermissions(p){
@@ -942,12 +959,18 @@
     if(!balViewing()){
       balLoadChoice();
       if(_delStep!=='done'){
-        if(_balC===true) h+='<label style="display:flex;gap:10px;align-items:flex-start;margin-top:18px;max-width:60ch;font-size:14.5px;color:#1A2E42;line-height:1.55;"><input type="radio" checked disabled style="margin:4px 0 0;accent-color:#1F699E;"><span>Yes, save my answers to help me find ideas and solutions that best suit me.</span></label>';
-        else if(_balC===null && meId) h+=row('<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>');
+        var upd=row('<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>');
+        if(_balBusy||(_balC===null && meId)) h+=upd;
+        else if(_balC){
+          var opt=function(v,t){ return '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;max-width:60ch;font-size:14.5px;color:#1A2E42;line-height:1.55;cursor:pointer;"><input type="radio" name="balpick" value="'+v+'"'+(_balC===v?' checked':'')+' style="margin:4px 0 0;accent-color:#1F699E;"><span>'+t+'</span></label>'; };
+          h+='<div role="radiogroup" style="margin-top:18px;">'+opt('yes','Yes, save my answers to help me find ideas and solutions that best suit me.')+opt('no','No, don\'t save my answers.')+'</div>';
+          if(_balSaid==='no') h+='<div role="status">'+says('Saved. We won\'t save new answers. Your earlier answers are kept until you delete them.')+'</div>';
+          if(_balSaid==='fail') h+='<div role="alert" style="color:#7A2410;">'+says('Could not save. Try again.')+'</div>';
+        }
       }
       if(_delStep==='busy') h+=row('<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>');
       else if(_delStep==='done') h+='<div role="status">'+says('Your answers are deleted.')+'</div>';
-      else if(_delStep==='ask') h+=says('This deletes your 2Balance answers, including past dates. Backup copies made before today are not changed.')
+      else if(_delStep==='ask') h+=says('This deletes all your 2Balance answers, old and new.')
         +row('<button type="button" class="btn solid" id="bal-del-yes" style="font-size:14px;padding:9px 16px;">Delete them</button><button type="button" class="btn ghost" id="bal-del-no" style="font-size:14px;padding:9px 16px;">Keep them</button>');
       else h+=(_delStep==='fail'?'<div role="alert" style="color:#7A2410;">'+says('Your answers were not deleted. Please try again.')+'</div>':'')+row(ask);
     }
@@ -956,6 +979,7 @@
     on('bal-del',function(){ _delStep='ask'; renderPanel('permissions'); });
     on('bal-del-no',function(){ _delStep=''; renderPanel('permissions'); });
     on('bal-del-yes',balDelete);
+    Array.prototype.forEach.call(p.querySelectorAll('input[name=balpick]'),function(r){ r.onchange=function(){ balPick(r.value); }; });
   }
 
   var _curPane='';
