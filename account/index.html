@@ -910,13 +910,26 @@
   }
   var ON_BAL=/(^|\.)2balance\.network$/i.test(location.hostname), _delStep='';
   function balViewing(){ try{ return !!(window.CW&&CW.me&&CW.me().viewing); }catch(e){ return false; } }
+  var _balC=null, _balCAsked=false, BAL_CK='cw-bal-yes';
+  function balLoadChoice(){
+    if(_balCAsked||!meId) return;
+    _balCAsked=true;
+    try{ if(localStorage.getItem(BAL_CK)===String(meId)) _balC=true; }catch(e){}
+    fetch(GS_URL+'?action=getBalanceRatings&appearId='+encodeURIComponent(meId),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      if(!d||d.status!=='ok') throw 0;
+      if(_delStep==='done') return;
+      _balC=!!(d.consent&&d.consent.match);
+      try{ if(_balC) localStorage.setItem(BAL_CK,String(meId)); else localStorage.removeItem(BAL_CK); }catch(e){}
+      if(_curPane==='permissions') renderPanel('permissions');
+    }).catch(function(){ if(_balC===null) _balC=false; if(_curPane==='permissions') renderPanel('permissions'); });
+  }
   function balForget(){
-    ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+    ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry',BAL_CK].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
     try{ sessionStorage.removeItem('bal-consent-no'); }catch(e){}
   }
   function balDelete(){
     _delStep='busy'; renderPanel(_curPane);
-    var done=function(ok){ if(ok) balForget(); _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
+    var done=function(ok){ if(ok){ balForget(); _balC=false; } _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
     connPost('saveBalanceAnswers',{deleteAll:'yes'}).then(function(d){ done(!!d&&d.status==='ok'&&d.deleted===true); }).catch(function(){ done(false); });
   }
   function balPermissions(p){
@@ -927,6 +940,11 @@
     var row=function(t){ return '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">'+t+'</div>'; };
     var ask='<button type="button" class="btn ghost" id="bal-del" style="font-size:14px;padding:9px 16px;">Delete my answers</button>';
     if(!balViewing()){
+      balLoadChoice();
+      if(_delStep!=='done'){
+        if(_balC===true) h+='<label style="display:flex;gap:10px;align-items:flex-start;margin-top:18px;max-width:60ch;font-size:14.5px;color:#1A2E42;line-height:1.55;"><input type="radio" checked disabled style="margin:4px 0 0;accent-color:#1F699E;"><span>Yes, save my answers to help me find ideas and solutions that best suit me.</span></label>';
+        else if(_balC===null && meId) h+=row('<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>');
+      }
       if(_delStep==='busy') h+=row('<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>');
       else if(_delStep==='done') h+='<div role="status">'+says('Your answers are deleted.')+'</div>';
       else if(_delStep==='ask') h+=says('This deletes your 2Balance answers, including past dates. Backup copies made before today are not changed.')
