@@ -826,11 +826,7 @@
       +(D.bioTouched?'&bioregion='+encodeURIComponent(D.bioregion||''):'')
       +'&languages='+encodeURIComponent(D.languages||'')
       +'&firstName='+encodeURIComponent(D.firstName||'')
-      +'&lastName='+encodeURIComponent(D.lastName||'')
-      +'&visPublic='+(permOn('visPublic')?'true':'false')
-      +'&showPhoto='+(permOn('showPhoto')?'true':'false')
-      +'&onMap='+(permOn('onMap')?'true':'false')
-      +'&findable='+(permOn('findable')?'true':'false');
+      +'&lastName='+encodeURIComponent(D.lastName||'');
     fetch(u).then(function(r){ return r.json(); }).then(function(resp){
       _done();
       if(resp&&resp.status==='ok'){ _dirty=false; setStat('Saved at '+_clock()+'.','ok');
