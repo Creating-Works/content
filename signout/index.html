@@ -79,6 +79,7 @@
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
 
   if (here && window.CW && CW.forget) { try { CW.forget(); } catch (e) {} }
+  if (here === 'balance') { try { ['bal-first-minute-held', 'bal-consent-pre', 'cw-bal-carry', 'cw-intention-draft', 'cw-intention-draft-send', 'cw-balance-recent'].forEach(function (k) { sessionStorage.removeItem(k); localStorage.removeItem(k); }); } catch (e) {} }
 
   var KEPT = 'cw-signout';
   function finish() {
