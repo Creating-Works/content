@@ -937,12 +937,12 @@
     connPost('saveBalanceAnswers',{consent:'2026-12-27',match:pick}).then(function(d){ done(!!d&&d.status==='ok'); }).catch(function(){ done(false); });
   }
   function balForget(){
-    ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry',BAL_CK].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
-    try{ sessionStorage.removeItem('bal-consent-no'); }catch(e){}
+    ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+    try{ if(localStorage.getItem(BAL_CK)===String(meId)) localStorage.removeItem(BAL_CK); }catch(e){}
   }
   function balDelete(){
     _delStep='busy'; renderPanel(_curPane);
-    var done=function(ok){ if(ok){ balForget(); _balC=false; _balSaid=''; } _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
+    var done=function(ok){ if(ok){ balForget(); _balC=_balC==='no'?'no':false; _balSaid=''; } _delStep=ok?'done':'fail'; if(_curPane==='permissions') renderPanel('permissions'); };
     connPost('saveBalanceAnswers',{deleteAll:'yes'}).then(function(d){ done(!!d&&d.status==='ok'&&d.deleted===true); }).catch(function(){ done(false); });
   }
   function balPermissions(p){
