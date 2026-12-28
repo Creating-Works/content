@@ -934,7 +934,7 @@
     if(_balBusy||pick===_balC) return;
     _balBusy=true; _balSaid=''; renderPanel('permissions');
     var done=function(ok){ _balBusy=false; if(ok){ balKeep(pick); _balSaid=pick; } else _balSaid='fail'; if(_curPane==='permissions') renderPanel('permissions'); };
-    connPost('saveBalanceAnswers',{consent:'2026-12-26',match:pick}).then(function(d){ done(!!d&&d.status==='ok'); }).catch(function(){ done(false); });
+    connPost('saveBalanceAnswers',{consent:'2026-12-27',match:pick}).then(function(d){ done(!!d&&d.status==='ok'); }).catch(function(){ done(false); });
   }
   function balForget(){
     ['bal-first-minute-held','bal-consent','bal-consent-pre','cw-firstmin','cw-bal-carry',BAL_CK].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
