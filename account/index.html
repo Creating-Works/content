@@ -535,6 +535,13 @@
     apprGet('getProfileGratitude').then(function(d){ _apprBusy=false; _apprOn=(d&&d.status==='ok'&&typeof d.mailOff==='boolean')?!d.mailOff:'x'; renderPanel('permissions'); })
       .catch(function(){ _apprBusy=false; _apprOn='x'; renderPanel('permissions'); });
   }
+  var _byOn=null, _byBusy=false;
+  function loadByPref(){
+    if(_byOn!==null||_byBusy||!meId) return;
+    _byBusy=true;
+    connPost('introAnswer',{answer:'byget'}).then(function(d){ _byBusy=false; _byOn=(d&&d.status==='ok'&&typeof d.byOn==='boolean')?d.byOn:'x'; renderPanel('permissions'); })
+      .catch(function(){ _byBusy=false; _byOn='x'; renderPanel('permissions'); });
+  }
   var PERM_ITEMS=[['photo','Your photo'],['needs','Needs'],['enjoy','Enjoys'],['skills','Skills and languages'],
     ['offers','Offerings'],['otw','Open to opportunities'],['care','What I care about and sectors'],
     ['work','Work experience I\u2019m creating'],['purpose','My purpose']];
@@ -1142,6 +1149,7 @@
       if(_connOn===null){ loadConnMail(); }
       if(_introOn===null){ loadIntroPref(); }
       if(_apprOn===null){ loadApprPref(); }
+      if(_byOn===null){ loadByPref(); }
       h+='<div id="perm-mail" style="margin:22px 0 6px;"><div style="font-size:15px;font-weight:800;color:#1A2E42;margin-bottom:4px;">Notifications</div>'
         +(_mailOn===null?'<span class="cw-loading">Loading your choice</span>'
          :_mailOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read this just now. Reload the page to try again.</div>'
@@ -1156,6 +1164,9 @@
           +(_apprOn===null?'<span class="cw-loading">Loading your choice</span>'
            :_apprOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read the appreciation email choice just now. Reload the page to try again.</div>'
            :'<button type="button" id="perm-mailappr" role="switch" aria-checked="'+(_apprOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me when someone shares an appreciation for me</span>'+sw(_apprOn)+'</button>')
+          +(_byOn===null?'<span class="cw-loading">Loading your choice</span>'
+           :_byOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read the choice about introductions you make just now. Reload the page to try again.</div>'
+           :'<button type="button" id="perm-mailby" role="switch" aria-checked="'+(_byOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me about introductions I make</span>'+sw(_byOn)+'</button>')
           +msgSw('notice','Chat notices')+msgSw('sound','Chat sound'))
         +'</div>';
       var _gpGo=_permGroups.filter(function(g){ return g.slug; });
@@ -1204,6 +1215,12 @@
         var wantA=!_apprOn; ma.disabled=true;
         var no=function(){ ma.disabled=false; var sA=document.getElementById('perm-status'); if(sA){ sA.style.color='#7A2410'; sA.textContent='Please press the switch again, because it did not save.'; } };
         apprGet('setAppreciationMail','&off='+(wantA?0:1)).then(function(d){ if(d&&d.status==='ok'){ _apprOn=!d.mailOff; renderPanel('permissions'); } else no(); }).catch(no);
+      };
+      var my=document.getElementById('perm-mailby');
+      if(my) my.onclick=function(){
+        var wantB=!_byOn; my.disabled=true;
+        var noB=function(){ my.disabled=false; var sB=document.getElementById('perm-status'); if(sB){ sB.style.color='#7A2410'; sB.textContent='Please press the switch again, because it did not save.'; } };
+        connPost('introAnswer',{answer:wantB?'byon':'byoff'}).then(function(d){ if(d&&d.status==='ok'){ _byOn=!!d.byOn; renderPanel('permissions'); } else noB(); }).catch(noB);
       };
       var mi=document.getElementById('perm-mailintro');
       if(mi) mi.onclick=function(){
