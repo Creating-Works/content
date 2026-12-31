@@ -532,7 +532,7 @@
   function loadApprPref(){
     if(_apprOn!==null||_apprBusy||!meId) return;
     _apprBusy=true;
-    apprGet('getProfileGratitude').then(function(d){ _apprBusy=false; _apprOn=(d&&d.status==='ok'&&typeof d.mailOff==='boolean')?!d.mailOff:'x'; renderPanel('permissions'); })
+    apprGet('getProfileGratitude','&mailOnly=1').then(function(d){ _apprBusy=false; _apprOn=(d&&d.status==='ok'&&typeof d.mailOff==='boolean')?!d.mailOff:'x'; renderPanel('permissions'); })
       .catch(function(){ _apprBusy=false; _apprOn='x'; renderPanel('permissions'); });
   }
   var _byOn=null, _byBusy=false;
@@ -567,6 +567,7 @@
   function loadPerm(){
     if(!meId){ _permState='refused'; return; }
     _permState='looking';
+    loadMailPref(); loadConnMail(); loadIntroPref(); loadApprPref(); loadByPref();
     fetch(GS_URL+'?action=getPermissions&appearId='+encodeURIComponent(meId)+(_editToken?'&editToken='+encodeURIComponent(_editToken):''))
       .then(function(r){ return r.json(); })
       .then(function(d){
