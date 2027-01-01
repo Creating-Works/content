@@ -536,6 +536,105 @@
       .catch(function(){ _apprBusy=false; _apprOn='x'; renderPanel('permissions'); });
   }
   var _byOn=null, _byBusy=false;
+  var _phone=null, _phoneBusy=false, _phoneHelp='', _phoneSaid='';
+  var PHONE_WORDS={
+    plain:'Your phone shows a notification when a new message arrives.',
+    install:'On an iPhone, add 2Appear to your Home Screen first. In Safari, tap Share, then Add to Home Screen. Open 2Appear from the new icon and turn this on.',
+    denied:'Notifications are off for 2Appear. Turn them on in your phone settings, under Notifications.',
+    unable:'This browser cannot show notifications.'
+  };
+  var PHONE_HERE=/(^|\.)2appear\.network$/i.test(location.hostname);
+  var PHONE_IPHONE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var PHONE_INSTALLED=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  var PHONE_ABLE='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  function phoneKnown(){ try{ return localStorage.getItem(msgKey0('phone'))==='1'; }catch(e){ return false; } }
+  function phoneHead(){
+    if(document.querySelector('link[rel="manifest"]')) return;
+    [['link',{rel:'manifest',href:'/manifest.webmanifest'}],['link',{rel:'apple-touch-icon',href:'/apple-touch-icon.png'}],['meta',{name:'apple-mobile-web-app-title',content:'2Appear'}]].forEach(function(t){
+      var e=document.createElement(t[0]); Object.keys(t[1]).forEach(function(k){ e.setAttribute(k,t[1][k]); }); document.head.appendChild(e);
+    });
+  }
+  function phoneDraw(){ if(_curPane==='permissions') renderPanel('permissions'); }
+  function loadPhone(){
+    if(!PHONE_HERE||_phone!==null||_phoneBusy||!meId) return;
+    _phoneBusy=true;
+    var said=null;
+    mailSession().then(function(ok){ return ok?mailApi('/push/state',{}):null; })
+      .then(function(d){
+        said=d;
+        if(!d||d.status!=='ok'||!d.allowed) return null;
+        phoneHead();
+        if(!PHONE_ABLE) return null;
+        return navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(reg){
+          said.reg=reg;
+          return reg.pushManager.getSubscription().then(function(sub){
+            if(!sub||Notification.permission!=='granted') return null;
+            return mailApi('/push/state',{endpoint:sub.endpoint}).then(function(x){ if(x&&x.on){ said.sub=sub; said.choice=x.choice; } });
+          });
+        });
+      })
+      .then(function(){
+        _phoneBusy=false;
+        var yes=!!(said&&said.status==='ok'&&said.allowed);
+        _phone={allowed:yes,key:yes?said.key:'',reg:yes?(said.reg||null):null,sub:yes?(said.sub||null):null,choice:(yes&&said.choice)||'none'};
+        if(said&&said.status==='ok'){ try{ localStorage.setItem(msgKey0('phone'),yes?'1':'0'); }catch(e){} }
+        if(yes&&PHONE_IPHONE&&!PHONE_INSTALLED) _phoneHelp=PHONE_WORDS.install;
+        if(yes||phoneKnown()) phoneDraw();
+      })
+      .catch(function(){ _phoneBusy=false; _phone={allowed:false}; });
+  }
+  function phoneRow(sw,pill){
+    if(!PHONE_HERE) return '';
+    if(_phone===null) return phoneKnown()?'<span class="cw-loading">Updating...</span>':'';
+    if(!_phone.allowed) return '';
+    var on=!!_phone.sub;
+    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;">'
+      +'<span>Notify my phone about new messages <button type="button" id="perm-phone-i" aria-expanded="'+(_phoneHelp?'true':'false')+'" aria-label="How phone notifications work" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-7px 0;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer;">'
+      +'<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:1.5px solid #1F699E;background:'+(_phoneHelp?'#1F699E':'#fff')+';color:'+(_phoneHelp?'#fff':'#1F699E')+';font:800 14px/1 \'Nunito Sans\',sans-serif;">i</span></button></span>'
+      +'<button type="button" id="perm-phone" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="Notify my phone about new messages" style="border:0;background:none;padding:0;cursor:pointer;flex:0 0 auto;line-height:0;">'+sw(on)+'</button></div>';
+    if(_phoneHelp) h+='<div style="display:flex;gap:10px;align-items:flex-start;background:#E8F2F9;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:13.5px;line-height:1.5;color:#1A2E42;"><span style="flex:1;">'+esc(_phoneHelp)+'</span><button type="button" id="perm-phone-x" aria-label="Close" style="border:0;background:none;color:#1F699E;font-weight:800;font-size:16px;line-height:1;padding:4px;cursor:pointer;">&#10005;</button></div>';
+    if(on) h+='<div style="padding:10px 2px 12px;border-bottom:1px solid #f0f1f5;"><div style="font-size:14.5px;font-weight:700;color:#1A2E42;margin-bottom:8px;">On the lock screen</div><div style="display:flex;flex-wrap:wrap;gap:8px;">'
+      +[['all','Name and message'],['name','Name only'],['none','No name or message']].map(function(c){ return '<button type="button" data-phonec="'+c[0]+'" aria-pressed="'+(_phone.choice===c[0]?'true':'false')+'" style="'+pill(_phone.choice===c[0])+'">'+c[1]+'</button>'; }).join('')+'</div></div>';
+    if(_phoneSaid) h+='<div style="font-size:13.5px;color:#7A2410;line-height:1.5;padding:8px 2px;">'+esc(_phoneSaid)+'</div>';
+    return h;
+  }
+  function phoneBytes(s){ var raw=atob(s.replace(/-/g,'+').replace(/_/g,'/')), out=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i); return out; }
+  function phoneWhy(){ return PHONE_IPHONE&&!PHONE_INSTALLED?PHONE_WORDS.install:(!PHONE_ABLE?PHONE_WORDS.unable:(Notification.permission==='denied'?PHONE_WORDS.denied:PHONE_WORDS.plain)); }
+  function phoneWire(){
+    var i=document.getElementById('perm-phone-i'), x=document.getElementById('perm-phone-x'), b=document.getElementById('perm-phone');
+    if(i) i.onclick=function(){ _phoneHelp=_phoneHelp?'':phoneWhy(); phoneDraw(); };
+    if(x) x.onclick=function(){ _phoneHelp=''; phoneDraw(); };
+    if(b) b.onclick=function(){
+      if(_phoneBusy) return;
+      _phoneSaid='';
+      if(!PHONE_ABLE||!_phone.reg||(PHONE_IPHONE&&!PHONE_INSTALLED)){ _phoneHelp=phoneWhy(); phoneDraw(); return; }
+      _phoneBusy=true;
+      var failed=function(){ _phoneBusy=false; if(Notification.permission==='denied') _phoneHelp=PHONE_WORDS.denied; else _phoneSaid='That did not turn on. Try again.'; phoneDraw(); };
+      if(_phone.sub){
+        var old=_phone.sub;
+        mailApi('/push/off',{endpoint:old.endpoint}).then(function(d){
+          if(!d||d.status!=='ok'){ _phoneBusy=false; _phoneSaid='Please press the switch again, because it did not save.'; phoneDraw(); return; }
+          _phone.sub=null; _phoneBusy=false; phoneDraw(); old.unsubscribe();
+        }).catch(function(){ _phoneBusy=false; _phoneSaid='Please press the switch again, because it did not save.'; phoneDraw(); });
+        return;
+      }
+      _phone.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:phoneBytes(_phone.key)}).then(function(sub){
+        return mailApi('/push/on',{subscription:sub.toJSON(),choice:_phone.choice}).then(function(d){
+          if(!d||d.status!=='ok'){ sub.unsubscribe(); failed(); return; }
+          _phone.sub=sub; _phoneHelp=''; _phoneBusy=false; phoneDraw();
+        });
+      }).catch(failed);
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-phonec]'),function(c){
+      c.onclick=function(){
+        if(_phoneBusy||!_phone.sub) return;
+        var was=_phone.choice, want=c.getAttribute('data-phonec');
+        _phone.choice=want; _phoneSaid=''; phoneDraw();
+        var undo=function(){ _phone.choice=was; _phoneSaid='Please press again, because it did not save.'; phoneDraw(); };
+        mailApi('/push/on',{subscription:_phone.sub.toJSON(),choice:want}).then(function(d){ if(!d||d.status!=='ok') undo(); }).catch(undo);
+      };
+    });
+  }
   function loadByPref(){
     if(_byOn!==null||_byBusy||!meId) return;
     _byBusy=true;
@@ -1151,7 +1250,9 @@
       if(_introOn===null){ loadIntroPref(); }
       if(_apprOn===null){ loadApprPref(); }
       if(_byOn===null){ loadByPref(); }
+      if(_phone===null){ loadPhone(); }
       h+='<div id="perm-mail" style="margin:22px 0 6px;"><div style="font-size:15px;font-weight:800;color:#1A2E42;margin-bottom:4px;">Notifications</div>'
+        +phoneRow(sw,pill)
         +(_mailOn===null?'<span class="cw-loading">Loading your choice</span>'
          :_mailOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read this just now. Reload the page to try again.</div>'
          :'<button type="button" id="perm-mailon" role="switch" aria-checked="'+(_mailOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me when a person sends me a message I have not opened</span>'+sw(_mailOn)+'</button>'
@@ -1203,6 +1304,7 @@
           }).catch(function(){ undo('Please press the switch again, because it did not save.'); });
       };
       Array.prototype.forEach.call(document.querySelectorAll('[data-msgsw]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-msgsw'), want=!msgOn(k), body={}; body[k==='notice'?'noticeOn':'soundOn']=want; b.disabled=true; mailSession().then(function(ok){ return ok?mailApi('/prefs',body):null; }).then(function(d){ if(d&&d.status==='ok'){ try{ localStorage.setItem(msgKey(k),want?'1':'0'); }catch(e){} renderPanel('permissions'); } else { b.disabled=false; var s8=document.getElementById('perm-status'); if(s8){ s8.style.color='#7A2410'; s8.textContent='Please press the switch again, because it did not save.'; } } }).catch(function(){ b.disabled=false; }); }; });
+      phoneWire();
       var mb=document.getElementById('perm-mailon'), mc=document.getElementById('perm-mailchat');
       var mn=document.getElementById('perm-mailconn');
       if(mn) mn.onclick=function(){
