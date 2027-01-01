@@ -549,6 +549,8 @@
   var PHONE_HERE=/(^|\.)2appear\.network$/i.test(location.hostname);
   var PHONE_IPHONE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   var PHONE_INSTALLED=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  var PHONE_IOS=/OS (\d+)_(\d+)/.exec(navigator.userAgent)||/Version\/(\d+)\.(\d+)/.exec(navigator.userAgent);
+  var PHONE_OLD=PHONE_IPHONE&&!!PHONE_IOS&&(+PHONE_IOS[1]<16||(+PHONE_IOS[1]===16&&+PHONE_IOS[2]<4));
   var PHONE_ABLE='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   function phoneKnown(){ try{ return localStorage.getItem(msgKey0('phone'))==='1'; }catch(e){ return false; } }
   function phoneHead(){
@@ -593,6 +595,7 @@
     if(_chatUsed===null) return phoneKnown()?'<span class="cw-loading">Updating...</span>':'';
     if(_phone===null) return phoneKnown()?'<span class="cw-loading">Updating...</span>':'';
     if(!_phone.allowed) return '';
+    if(PHONE_OLD) return '<div style="font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;"><div>Notify my phone about new messages</div><div style="font-size:13.5px;color:#5A6878;margin-top:4px;">This device cannot show notifications.</div></div>';
     var on=!!_phone.sub;
     var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;">'
       +'<span>Notify my phone about new messages <button type="button" id="perm-phone-i" aria-expanded="'+(_phoneHelp?'true':'false')+'" aria-label="How phone notifications work" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-7px 0;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer;">'
