@@ -555,6 +555,7 @@
       var e=document.createElement(t[0]); Object.keys(t[1]).forEach(function(k){ e.setAttribute(k,t[1][k]); }); document.head.appendChild(e);
     });
   }
+  function phoneMark(on){ try{ if(on) localStorage.setItem('cw-phone-for',localStorage.getItem('cw-id')||localStorage.getItem('appear-id')||''); else localStorage.removeItem('cw-phone-for'); }catch(e){} }
   function phoneDraw(){ if(_curPane==='permissions') renderPanel('permissions'); }
   function loadPhone(){
     if(!PHONE_HERE||_phone!==null||_phoneBusy||!meId) return;
@@ -579,6 +580,7 @@
         var yes=!!(said&&said.status==='ok'&&said.allowed);
         _phone={allowed:yes,key:yes?said.key:'',reg:yes?(said.reg||null):null,sub:yes?(said.sub||null):null,choice:(yes&&said.choice)||'none'};
         if(said&&said.status==='ok'){ try{ localStorage.setItem(msgKey0('phone'),yes?'1':'0'); }catch(e){} }
+        if(yes&&_phone.sub) phoneMark(true);
         if(yes&&PHONE_IPHONE&&!PHONE_INSTALLED) _phoneHelp=PHONE_WORDS.install;
         if(yes||phoneKnown()) phoneDraw();
       })
@@ -619,13 +621,13 @@
         var old=_phone.sub;
         mailApi('/push/off',{endpoint:old.endpoint}).then(function(d){
           if(!d||d.status!=='ok'){ unsaved(); return; }
-          _phone.sub=null; _phoneSaid=''; done(); old.unsubscribe();
+          _phone.sub=null; _phoneSaid=''; phoneMark(false); done(); old.unsubscribe();
         }).catch(unsaved);
       } else {
         _phone.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:phoneBytes(_phone.key)}).then(function(sub){
           return mailApi('/push/on',{subscription:sub.toJSON(),choice:_phone.choice}).then(function(d){
             if(!d||d.status!=='ok'){ sub.unsubscribe(); failed(d); return; }
-            _phone.sub=sub; _phoneHelp=''; _phoneSaid=''; done();
+            _phone.sub=sub; _phoneHelp=''; _phoneSaid=''; phoneMark(true); done();
           });
         }).catch(failed);
       }
@@ -861,6 +863,7 @@
         .then(function(d){
           if(!d||d.status!=='ok'||!d.editToken){ throw new Error('refused'); }
           ask.style.display='none'; said.textContent='Signing you out\u2026';
+          try{ fetch(MSG_API+'/push/all-off',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({id:who,token:d.editToken})}).catch(function(){}); }catch(e){}
           if (CW.signOutAll && CW.signOutAll()) { return; }
           if (CW.forget) { CW.forget(); }
           location.href='/signin/?out=1';
