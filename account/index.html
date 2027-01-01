@@ -21,6 +21,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>My account</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{if(/(^|\.)2appear\.network$/i.test(location.hostname)&&Object.keys(localStorage).some(function(k){return k.indexOf('cw-msgphone-')===0&&localStorage.getItem(k)==='1';})){[['link','rel','manifest','href','/manifest.webmanifest'],['link','rel','apple-touch-icon','href','/apple-touch-icon.png'],['meta','name','apple-mobile-web-app-title','content','2Appear'],['meta','name','apple-mobile-web-app-capable','content','yes']].forEach(function(t){var e=document.createElement(t[0]);e.setAttribute(t[1],t[2]);e.setAttribute(t[3],t[4]);document.head.appendChild(e);});}}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
 <style>
   :root{
@@ -550,7 +551,7 @@
   function phoneKnown(){ try{ return localStorage.getItem(msgKey0('phone'))==='1'; }catch(e){ return false; } }
   function phoneHead(){
     if(document.querySelector('link[rel="manifest"]')) return;
-    [['link',{rel:'manifest',href:'/manifest.webmanifest'}],['link',{rel:'apple-touch-icon',href:'/apple-touch-icon.png'}],['meta',{name:'apple-mobile-web-app-title',content:'2Appear'}]].forEach(function(t){
+    [['link',{rel:'manifest',href:'/manifest.webmanifest'}],['link',{rel:'apple-touch-icon',href:'/apple-touch-icon.png'}],['meta',{name:'apple-mobile-web-app-title',content:'2Appear'}],['meta',{name:'apple-mobile-web-app-capable',content:'yes'}]].forEach(function(t){
       var e=document.createElement(t[0]); Object.keys(t[1]).forEach(function(k){ e.setAttribute(k,t[1][k]); }); document.head.appendChild(e);
     });
   }
@@ -582,6 +583,7 @@
         var yes=!!(said&&said.status==='ok'&&said.allowed);
         _phone={allowed:yes,key:yes?said.key:'',reg:yes?(said.reg||null):null,sub:yes?(said.sub||null):null,choice:(yes&&said.choice)||'none'};
         if(said&&said.status==='ok'){ try{ localStorage.setItem(msgKey0('phone'),yes?'1':'0'); }catch(e){} }
+        if(yes&&PHONE_IPHONE&&!PHONE_INSTALLED) _phoneHelp=PHONE_WORDS.install;
         if(yes||phoneKnown()) phoneDraw();
         if(yes){ phoneTell('shown '+(said.why?'('+said.why+') ':'')+navigator.userAgent.slice(0,220)); document.addEventListener('click',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#perm-mail > div'); if(t&&t.querySelector('#perm-phone, #perm-phone-i')) phoneTell('tap on '+e.target.tagName+' '+((e.target.closest('button')||{}).id||'')); },true); }
       })
@@ -595,7 +597,7 @@
     var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;">'
       +'<span>Notify my phone about new messages <button type="button" id="perm-phone-i" aria-expanded="'+(_phoneHelp?'true':'false')+'" aria-label="How phone notifications work" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-7px 0;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer;">'
       +'<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:1.5px solid #1F699E;background:'+(_phoneHelp?'#1F699E':'#fff')+';color:'+(_phoneHelp?'#fff':'#1F699E')+';font:800 14px/1 \'Nunito Sans\',sans-serif;">i</span></button></span>'
-      +(_phoneWait?'<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;flex:0 0 auto;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>'
+      +(PHONE_IPHONE&&!PHONE_INSTALLED?'':_phoneWait?'<span role="status" style="color:#1F699E;font-weight:700;font-size:15px;flex:0 0 auto;animation:cw-breathe 1.6s ease-in-out infinite;">Updating...</span>'
         :'<button type="button" id="perm-phone" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="Notify my phone about new messages" style="border:0;background:none;padding:8px 0 8px 12px;margin:-8px 0;cursor:pointer;flex:0 0 auto;line-height:0;">'+sw(on)+'</button>')+'</div>';
     if(_phoneHelp) h+='<div style="display:flex;gap:10px;align-items:flex-start;background:#E8F2F9;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:13.5px;line-height:1.5;color:#1A2E42;"><span style="flex:1;">'+esc(_phoneHelp)+'</span><button type="button" id="perm-phone-x" aria-label="Close" style="border:0;background:none;color:#1F699E;font-weight:800;font-size:16px;line-height:1;padding:4px;cursor:pointer;">&#10005;</button></div>';
     if(on) h+='<div style="padding:10px 2px 12px;border-bottom:1px solid #f0f1f5;"><div style="font-size:14.5px;font-weight:700;color:#1A2E42;margin-bottom:8px;">On the lock screen</div><div style="display:flex;flex-wrap:wrap;gap:8px;">'
