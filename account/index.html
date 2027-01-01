@@ -554,6 +554,10 @@
       var e=document.createElement(t[0]); Object.keys(t[1]).forEach(function(k){ e.setAttribute(k,t[1][k]); }); document.head.appendChild(e);
     });
   }
+  function phoneTell(what){
+    var reg=!!(_phone&&_phone.reg), perm='Notification' in window?Notification.permission:'none';
+    mailApi('/push/note',{note:what+' | installed='+(PHONE_INSTALLED?1:0)+' iphone='+(PHONE_IPHONE?1:0)+' able='+(PHONE_ABLE?1:0)+' ready='+(reg?1:0)+' perm='+perm+' busy='+(_phoneBusy?1:0)}).catch(function(){});
+  }
   function phoneDraw(){ if(_curPane==='permissions') renderPanel('permissions'); }
   function loadPhone(){
     if(!PHONE_HERE||_phone!==null||_phoneBusy||!meId) return;
@@ -571,7 +575,7 @@
             if(!sub||Notification.permission!=='granted') return null;
             return mailApi('/push/state',{endpoint:sub.endpoint}).then(function(x){ if(x&&x.on){ said.sub=sub; said.choice=x.choice; } });
           });
-        }).catch(function(){});
+        }).catch(function(e){ said.why=e&&(e.name+': '+e.message); });
       })
       .then(function(){
         _phoneBusy=false;
@@ -579,6 +583,7 @@
         _phone={allowed:yes,key:yes?said.key:'',reg:yes?(said.reg||null):null,sub:yes?(said.sub||null):null,choice:(yes&&said.choice)||'none'};
         if(said&&said.status==='ok'){ try{ localStorage.setItem(msgKey0('phone'),yes?'1':'0'); }catch(e){} }
         if(yes||phoneKnown()) phoneDraw();
+        if(yes){ phoneTell('shown '+(said.why?'('+said.why+') ':'')+navigator.userAgent.slice(0,220)); document.addEventListener('click',function(e){ var t=e.target&&e.target.closest&&e.target.closest('#perm-mail > div'); if(t&&t.querySelector('#perm-phone, #perm-phone-i')) phoneTell('tap on '+e.target.tagName+' '+((e.target.closest('button')||{}).id||'')); },true); }
       })
       .catch(function(){ _phoneBusy=false; _phone={allowed:false}; if(phoneKnown()) phoneDraw(); });
   }
@@ -605,13 +610,14 @@
     if(i) i.onclick=function(){ _phoneHelp=_phoneHelp?'':phoneWhy(); phoneDraw(); };
     if(x) x.onclick=function(){ _phoneHelp=''; phoneDraw(); };
     if(b) b.onclick=function(){
+      phoneTell('press');
       if(_phoneBusy) return;
       _phoneSaid='';
       if(!PHONE_ABLE||!_phone.reg||(PHONE_IPHONE&&!PHONE_INSTALLED)){ _phoneHelp=_phoneHelp?'':phoneWhy(); phoneDraw(); return; }
       _phoneBusy=true;
-      var done=function(){ clearTimeout(slow); _phoneBusy=false; _phoneWait=false; phoneDraw(); };
+      var done=function(){ clearTimeout(slow); _phoneBusy=false; _phoneWait=false; phoneDraw(); phoneTell('after: '+(_phone.sub?'on':'off')+(_phoneSaid?' '+_phoneSaid:'')+(_phoneHelp?' '+_phoneHelp.slice(0,60):'')); };
       var slow=setTimeout(function(){ _phoneSaid=_phone.sub?'Please press the switch again, because it did not save.':'That did not turn on. Try again.'; done(); },20000);
-      var failed=function(){ if(Notification.permission==='denied') _phoneHelp=PHONE_WORDS.denied; else _phoneSaid='That did not turn on. Try again.'; done(); };
+      var failed=function(e){ phoneTell('failed: '+(e&&e.name?e.name+': '+e.message:(e&&e.message)||'server said no')); if(Notification.permission==='denied') _phoneHelp=PHONE_WORDS.denied; else _phoneSaid='That did not turn on. Try again.'; done(); };
       var unsaved=function(){ _phoneSaid='Please press the switch again, because it did not save.'; done(); };
       if(_phone.sub){
         var old=_phone.sub;
@@ -622,7 +628,7 @@
       } else {
         _phone.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:phoneBytes(_phone.key)}).then(function(sub){
           return mailApi('/push/on',{subscription:sub.toJSON(),choice:_phone.choice}).then(function(d){
-            if(!d||d.status!=='ok'){ sub.unsubscribe(); failed(); return; }
+            if(!d||d.status!=='ok'){ sub.unsubscribe(); failed(d); return; }
             _phone.sub=sub; _phoneHelp=''; _phoneSaid=''; done();
           });
         }).catch(failed);
