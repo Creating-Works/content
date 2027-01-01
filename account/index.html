@@ -21,7 +21,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>My account</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>try{if(/(^|\.)2appear\.network$/i.test(location.hostname)&&Object.keys(localStorage).some(function(k){return k.indexOf('cw-msgphone-')===0&&localStorage.getItem(k)==='1';})){[['link','rel','manifest','href','/manifest.webmanifest'],['link','rel','apple-touch-icon','href','/apple-touch-icon.png'],['meta','name','apple-mobile-web-app-title','content','2Appear'],['meta','name','apple-mobile-web-app-capable','content','yes']].forEach(function(t){var e=document.createElement(t[0]);e.setAttribute(t[1],t[2]);e.setAttribute(t[3],t[4]);document.head.appendChild(e);});}}catch(e){}</script>
+<script>try{if(/(^|\.)2appear\.network$/i.test(location.hostname)&&Object.keys(localStorage).some(function(k){return k.indexOf('cw-msgphone-')===0&&localStorage.getItem(k)==='1';})){[['link','rel','manifest','href','/manifest.webmanifest'],['link','rel','apple-touch-icon','href','/apple-touch-icon.png'],['meta','name','apple-mobile-web-app-capable','content','yes']].forEach(function(t){var e=document.createElement(t[0]);e.setAttribute(t[1],t[2]);e.setAttribute(t[3],t[4]);document.head.appendChild(e);});}}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
 <style>
   :root{
@@ -555,7 +555,7 @@
   function phoneKnown(){ try{ return localStorage.getItem(msgKey0('phone'))==='1'; }catch(e){ return false; } }
   function phoneHead(){
     if(document.querySelector('link[rel="manifest"]')) return;
-    [['link',{rel:'manifest',href:'/manifest.webmanifest'}],['link',{rel:'apple-touch-icon',href:'/apple-touch-icon.png'}],['meta',{name:'apple-mobile-web-app-title',content:'2Appear'}],['meta',{name:'apple-mobile-web-app-capable',content:'yes'}]].forEach(function(t){
+    [['link',{rel:'manifest',href:'/manifest.webmanifest'}],['link',{rel:'apple-touch-icon',href:'/apple-touch-icon.png'}],['meta',{name:'apple-mobile-web-app-capable',content:'yes'}]].forEach(function(t){
       var e=document.createElement(t[0]); Object.keys(t[1]).forEach(function(k){ e.setAttribute(k,t[1][k]); }); document.head.appendChild(e);
     });
   }
