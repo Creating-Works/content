@@ -541,7 +541,9 @@
   var PHONE_WORDS={
     plain:'Your phone shows a notification when a new message arrives.',
     install:'On an iPhone, add 2Appear to your Home Screen first. In Safari, tap Share, then Add to Home Screen. Open 2Appear from the new icon and turn this on.',
-    denied:'Notifications are off for 2Appear. Turn them on in your phone settings, under Notifications.',
+    denied:/Android/.test(navigator.userAgent)&&/Chrome\//.test(navigator.userAgent)&&!/SamsungBrowser|EdgA|OPR/.test(navigator.userAgent)
+      ?'Notifications are off for 2Appear. In Chrome, tap \u22ee, then Site controls, then Permissions. Turn Notifications on.'
+      :'Notifications are off for 2Appear. Turn them on in your phone settings, under Notifications.',
     unable:'This browser cannot show notifications.'
   };
   var PHONE_HERE=/(^|\.)2appear\.network$/i.test(location.hostname);
