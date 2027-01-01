@@ -1169,6 +1169,7 @@
            :_byOn==='x'?'<div style="font-size:13.5px;color:#7A2410;line-height:1.5;">We could not read the choice about introductions you make just now. Reload the page to try again.</div>'
            :'<button type="button" id="perm-mailby" role="switch" aria-checked="'+(_byOn?'true':'false')+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:14.5px;color:#1A2E42;background:#fff;border:0;border-bottom:1px solid #f0f1f5;padding:12px 2px;cursor:pointer;text-align:left;"><span>Email me about introductions I make</span>'+sw(_byOn)+'</button>')
           +msgSw('notice','Chat notices')+msgSw('sound','Chat sound'))
+        +'<a id="perm-alerts" href="'+(/(^|\.)2appear\.network$/.test(String(location.hostname||''))?'':'https://2appear.network')+'/events/?alerts=1" style="display:flex;align-items:center;justify-content:space-between;font-size:14.5px;font-weight:700;color:#1F699E;text-decoration:none;border-bottom:1px solid #f0f1f5;padding:12px 2px;"><span>My email alerts</span><span aria-hidden="true">&rsaquo;</span></a>'
         +'</div>';
       var _gpGo=_permGroups.filter(function(g){ return g.slug; });
       h+='<div style="margin:26px 0 6px;"><div style="font-size:15px;font-weight:800;color:#1A2E42;margin-bottom:4px;">Group permissions</div>'
