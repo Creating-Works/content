@@ -595,7 +595,8 @@
     if(_chatUsed===null) return phoneKnown()?'<span class="cw-loading">Updating...</span>':'';
     if(_phone===null) return phoneKnown()?'<span class="cw-loading">Updating...</span>':'';
     if(!_phone.allowed) return '';
-    if(PHONE_OLD) return '<div style="font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;"><div>Notify my phone about new messages</div><div style="font-size:13.5px;color:#5A6878;margin-top:4px;">This device cannot show notifications.</div></div>';
+    if(PHONE_OLD) return '<div style="font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;"><div>Notify my phone about new messages</div><div style="font-size:13.5px;color:#5A6878;margin-top:4px;">This device cannot show notifications. Upgrade to a newer device.</div>'
+      +'<a href="/support/?topic=phone-notify&re='+encodeURIComponent(location.origin+'/account/#permissions')+'" style="display:inline-block;padding:8px 0;color:#1F699E;font-weight:700;font-size:13.5px;text-decoration:none;">Tell support</a></div>';
     var on=!!_phone.sub;
     var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14.5px;color:#1A2E42;border-bottom:1px solid #f0f1f5;padding:12px 2px;">'
       +'<span>Notify my phone about new messages <button type="button" id="perm-phone-i" aria-expanded="'+(_phoneHelp?'true':'false')+'" aria-label="How phone notifications work" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-7px 0;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer;">'
